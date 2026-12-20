@@ -1,6 +1,6 @@
 # Lankaline: Sri Lanka bus booking
 
-Pick your bus, tap your seat on a photo of the coach, fly into the seat, and get a QR ticket.
+Search a route, pick a bus, tap your seat, preview the view from it, and get a QR ticket.
 Express + SQLite backend, plain HTML/CSS/JS front end (no build step).
 
 ## Run it in VS Code
@@ -17,6 +17,9 @@ Express + SQLite backend, plain HTML/CSS/JS front end (no build step).
 5. `npm test` runs the API tests. Press **F5** to run or debug from VS Code.
 
 ## What works
+
+- **Pages:** home (search, popular routes), results (date strip, filters, sorting), seats (photo preview, seat map, summary), ticket (QR, print, WhatsApp share, cancel), My bookings, Help
+- Works on phones: sticky bottom bar on the seat page, stacked layout, large tap targets
 
 - Search by route and date, live seats left, price per seat set by the server
 - Seat picker over photos, a seat-view fly-in, boarding and drop points, ladies-seat confirmation
@@ -36,6 +39,7 @@ Express + SQLite backend, plain HTML/CSS/JS front end (no build step).
 | **Phone verification** | Anyone can book with any number. Add an SMS OTP before allowing cancellations or refunds. |
 | **Admin accounts** | One shared `ADMIN_KEY`, sent over HTTP. Serve behind HTTPS only; move to real logins for several staff. |
 | **Real fleet data** | Buses, fares and stops in `server/db.js` are sample data. Use `/admin` or edit the seed. `fare_per_km` and the distance table are rough estimates. |
+| **Support contact** | Add your phone and email in `public/config.js` so the Help page shows them. |
 | **Real photos** | Images in `public/img` are AI illustrations, so replace them with photos of your buses. |
 | **Live GPS tracking** | "Track my bus" is a simulation. |
 | **Sinhala / Tamil** | Text is English only. |
@@ -46,7 +50,8 @@ Express + SQLite backend, plain HTML/CSS/JS front end (no build step).
 server/db.js        schema, seed data, seat layouts, fare rule
 server/app.js       API routes (public + /api/admin), validation, rate limits
 server/index.js     starts the server
-public/             index.html, style.css, app.js, admin.html, img/
+public/             index.html, style.css, config.js, admin.html, img/
+public/js/          core.js (api, router), search.js (home, map, results), seats.js, ticket.js (ticket, bookings, help)
 test/api.test.js    API tests (double booking, validation, cancel, admin)
 data/               SQLite file is created here (git-ignored)
 ```
@@ -56,6 +61,7 @@ data/               SQLite file is created here (git-ignored)
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/api/cities` | cities with km from Colombo |
+| GET | `/api/popular` | cheapest fare per popular route from Colombo |
 | GET | `/api/trips?from=&to=&date=YYYY-MM-DD` | buses on that day |
 | GET | `/api/trips/:id` | seat map, price, boarding and drop points |
 | POST | `/api/bookings` | `{tripId, seats[], name, phone, boarding, drop, ladiesConfirmed}` |

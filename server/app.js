@@ -44,6 +44,19 @@ function createApp({ dbFile, adminKey }) {
   // ---------- public API ----------
   app.get('/api/cities', (req, res) => res.json(Object.entries(CITIES).map(([name, [km, lat, lon]]) => ({ name, km, lat, lon }))));
 
+  // Cheapest fare per popular route out of Colombo, for the home page cards.
+  app.get('/api/popular', (req, res) => {
+    const out = [];
+    for (const to of ['Galle', 'Kandy', 'Jaffna', 'Ella', 'Nuwara Eliya', 'Trincomalee']) {
+      const r = db.prepare(`SELECT MIN(b.fare_per_km) AS rate, COUNT(*) AS buses FROM schedules s JOIN buses b ON b.id = s.bus_id
+        WHERE s.from_city = 'Colombo' AND s.to_city = ? AND s.active = 1`).get(to);
+      if (!r.buses) continue;
+      const km = distanceKm('Colombo', to);
+      out.push({ from: 'Colombo', to, km, hours: Math.max(2, km / 38), fromFare: fareFor(km, r.rate), buses: r.buses });
+    }
+    res.json(out);
+  });
+
   app.get('/api/trips', (req, res) => {
     const { from, to, date } = req.query;
     if (!CITIES[from] || !CITIES[to] || from === to) return bad(res, 400, 'Choose two different cities.');
@@ -57,7 +70,7 @@ function createApp({ dbFile, adminKey }) {
       const trip = findTrip.get(id, date);
       const km = distanceKm(from, to);
       const total = seatIds(s.layout).length;
-      out.push({ tripId: trip.id, bus: s.bus_name, description: s.description, departs: s.depart_time, km,
+      out.push({ tripId: trip.id, bus: s.bus_name, description: s.description, tags: s.description.split(' · ').slice(1), departs: s.depart_time, km,
         hours: Math.max(2, km / 38), fare: fareFor(km, s.fare_per_km), seatsTotal: total, seatsLeft: total - takenSeats.all(trip.id).length });
     }
     res.json(out);

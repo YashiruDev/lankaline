@@ -20,6 +20,11 @@ test('search lists the 3 buses with fares', () => {
   assert.ok(detail.every((t) => t.fare > 0 && t.seatsLeft === t.seatsTotal));
   assert.deepEqual(detail.map((t) => t.seatsTotal), [51, 51, 53]);
 });
+test('popular routes list a from-price and bus tags are returned', async () => {
+  const r = await call('/api/popular');
+  assert.ok(r.body.length >= 5 && r.body.every((x) => x.fromFare > 0 && x.buses > 0));
+  assert.ok(detail[0].tags.includes('AC'));
+});
 test('rejects bad searches', async () => {
   assert.equal((await call('/api/trips?from=Colombo&to=Colombo&date=' + tomorrow)).status, 400);
   assert.equal((await call('/api/trips?from=Colombo&to=Kandy&date=2020-01-01')).status, 400);
