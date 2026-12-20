@@ -1,0 +1,8 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    { "name": "Run Lankaline", "type": "node", "request": "launch", "program": "${workspaceFolder}/server/index.js",
+      "envFile": "${workspaceFolder}/.env", "console": "integratedTerminal" },
+    { "name": "Run tests", "type": "node", "request": "launch", "runtimeArgs": ["--test"], "args": ["test/api.test.js"], "console": "integratedTerminal" }
+  ]
+}

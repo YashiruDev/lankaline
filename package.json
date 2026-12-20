@@ -1,0 +1,18 @@
+{
+  "name": "lankaline",
+  "version": "0.1.0",
+  "description": "Sri Lanka intercity bus seat booking: Express + SQLite backend with a photo-based seat picker front end.",
+  "private": true,
+  "main": "server/index.js",
+  "engines": { "node": ">=22.9" },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server/index.js",
+    "dev": "node --watch --env-file-if-exists=.env server/index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.0.0",
+    "express": "^4.21.0",
+    "express-rate-limit": "^7.5.0"
+  }
+}

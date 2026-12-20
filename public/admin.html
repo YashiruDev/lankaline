@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lankaline admin</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;background:#120c26;color:#fff5ea;padding:20px;max-width:1000px;margin:auto}
+h1{font-weight:500}input,select,button{font:inherit;padding:8px 12px;border-radius:10px;border:1px solid #ffffff33;background:#1d1538;color:inherit}button{cursor:pointer;background:#ff8a6b;color:#1d0d18;border:0;font-weight:600}button.g{background:#1d1538;color:inherit;border:1px solid #ffffff33}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:center}table{width:100%;border-collapse:collapse;margin-top:8px}th,td{text-align:left;padding:8px;border-bottom:1px solid #ffffff1f;vertical-align:top}th{color:#c6b5d3;font-weight:500;font-size:13px}
+.x{color:#ff9d86}.tabs button{background:#1d1538;color:inherit;border:1px solid #ffffff33}.tabs button.on{background:#ff8a6b;color:#1d0d18}.dim{opacity:.45}
+</style></head><body>
+<h1>Lankaline admin</h1>
+<div class="row"><input id="key" type="password" placeholder="Admin key" autocomplete="off"><button id="go">Sign in</button><span id="err" class="x" role="alert"></span></div>
+<div id="app" hidden>
+<div class="row tabs"><button data-t="b" class="on">Bookings</button><button data-t="s">Timetable</button></div>
+<section id="b"><div class="row"><label>Travel date <input type="date" id="date"></label><button class="g" id="load">Refresh</button><span id="sum"></span></div>
+<table><thead><tr><th>Ref</th><th>Passenger</th><th>Phone</th><th>Route</th><th>Seats</th><th>Total</th><th>Status</th><th></th></tr></thead><tbody id="bt"></tbody></table></section>
+<section id="s" hidden><div class="row"><select id="sbus"></select><select id="sfrom"></select><span>to</span><select id="sto"></select><input type="time" id="stime" required><button id="sadd">Add departure</button></div>
+<table><thead><tr><th>Route</th><th>Time</th><th>Bus</th><th></th></tr></thead><tbody id="st"></tbody></table></section>
+</div>
+<script>
+const $=i=>document.getElementById(i);let KEY='';
+const api=async(u,o)=>{const r=await fetch('/api/admin'+u,{method:o?'POST':'GET',headers:{'content-type':'application/json','x-admin-key':KEY},body:o&&JSON.stringify(o)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Error');return j};
+const cell=(tr,v)=>{const td=document.createElement('td');if(v instanceof Node)td.append(v);else td.textContent=v;tr.append(td)};
+const btn=(t,fn,g)=>{const b=document.createElement('button');b.textContent=t;if(g)b.className='g';b.onclick=fn;return b};
+const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Colombo'}).format(new Date());$('date').value=today;
+async function bookings(){const l=await api('/bookings?date='+$('date').value);const live=l.filter(b=>b.status=='confirmed');
+ $('sum').textContent=`${live.length} bookings · ${live.reduce((n,b)=>n+b.seats.length,0)} seats · LKR ${live.reduce((n,b)=>n+b.total,0).toLocaleString()}`;
+ $('bt').replaceChildren(...l.map(b=>{const tr=document.createElement('tr');if(b.status!='confirmed')tr.className='dim';
+  [b.ref,b.name,b.phone,`${b.from} → ${b.to} ${b.departs} (${b.bus})`,b.seats.join(', '),'LKR '+b.total.toLocaleString(),b.status=='cancelled'?'cancelled':b.paymentStatus].forEach(v=>cell(tr,v));
+  const a=document.createElement('div');if(b.status=='confirmed'){if(b.paymentStatus!='paid')a.append(btn('Mark paid',async()=>{await api(`/bookings/${b.ref}/paid`,{});bookings()},1),' ');a.append(btn('Cancel',async()=>{if(confirm('Cancel '+b.ref+'?')){await api(`/bookings/${b.ref}/cancel`,{});bookings()}},1))}cell(tr,a);return tr}))}
+async function schedules(){const l=await api('/schedules');
+ $('st').replaceChildren(...l.map(s=>{const tr=document.createElement('tr');if(!s.active)tr.className='dim';[`${s.from_city} → ${s.to_city}`,s.depart_time,s.bus].forEach(v=>cell(tr,v));cell(tr,btn(s.active?'Turn off':'Turn on',async()=>{await api(`/schedules/${s.id}/active`,{active:!s.active});schedules()},1));return tr}))}
+$('go').onclick=async()=>{KEY=$('key').value;$('err').textContent='';try{const buses=await api('/buses'),cities=(await (await fetch('/api/cities')).json()).map(c=>c.name);
+ $('sbus').replaceChildren(...buses.map(b=>new Option(b.name,b.id)));for(const id of['sfrom','sto'])$(id).replaceChildren(...cities.map(c=>new Option(c)));$('sfrom').value='Colombo';$('sto').value='Kandy';
+ $('app').hidden=false;await bookings();await schedules()}catch(e){$('err').textContent=e.message}};
+$('key').onkeydown=e=>{if(e.key=='Enter')$('go').click()};$('load').onclick=()=>bookings().catch(e=>$('err').textContent=e.message);$('date').onchange=$('load').onclick;
+$('sadd').onclick=async()=>{try{$('err').textContent='';await api('/schedules',{busId:$('sbus').value,from:$('sfrom').value,to:$('sto').value,time:$('stime').value});await schedules()}catch(e){$('err').textContent=e.message}};
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x==b));$('b').hidden=b.dataset.t!='b';$('s').hidden=b.dataset.t!='s'});
+</script></body></html>
